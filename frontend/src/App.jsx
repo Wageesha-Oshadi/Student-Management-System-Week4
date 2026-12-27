@@ -8,7 +8,7 @@ function App() {
   const [students, setStudents] = useState([]);
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/students")
+    fetch("/api/students")
       .then((response) => {
         if (!response.ok) {
           throw new Error("Failed to load students");
@@ -116,7 +116,7 @@ async function handleClearData() {
 
     try {
         const response = await fetch(
-            "http://localhost:5000/api/students",
+            "/api/students",
             {
                 method: "DELETE",
             }

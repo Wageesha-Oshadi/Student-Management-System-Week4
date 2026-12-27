@@ -137,8 +137,8 @@ const handleSubmit = async (e) => {
     try {
         const url =
             editingId !== null
-                ? `http://localhost:5000/api/students/${editingId}`
-                : "http://localhost:5000/api/students";
+                ? `/api/students/${editingId}`
+                : "/api/students";
 
         const response = await fetch(url, {
             method: editingId !== null ? "PUT" : "POST",
@@ -156,7 +156,7 @@ const handleSubmit = async (e) => {
 
         // Reload students from MySQL database
         const studentsResponse = await fetch(
-            "http://localhost:5000/api/students"
+            "/api/students"
         );
 
         if (!studentsResponse.ok) {
@@ -207,7 +207,7 @@ const handleSubmit = async (e) => {
 
     try {
         const response = await fetch(
-            `http://localhost:5000/api/students/${id}`,
+            `/api/students/${id}`,
             {
                 method: "DELETE",
             }
@@ -220,7 +220,7 @@ const handleSubmit = async (e) => {
         }
 
         const studentsResponse = await fetch(
-            "http://localhost:5000/api/students"
+            "/api/students"
         );
 
         if (!studentsResponse.ok) {
