@@ -1,4 +1,4 @@
-﻿Get-Content .\vercel.json{
+﻿{
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "backend": {
