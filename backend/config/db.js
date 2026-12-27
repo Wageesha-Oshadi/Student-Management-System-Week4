@@ -2,6 +2,8 @@
 const mysql = require('mysql2');
 require('dotenv').config();
 
+console.log("Using database:", process.env.DB_NAME);
+
 // Create MySQL Database Connection
 const db = mysql.createConnection({
     host: process.env.DB_HOST,
