@@ -32,6 +32,15 @@ router.post('/', (req, res) => {
 
 // Get All Students
 router.get('/', (req, res) => {
+
+    db.query(
+    'SELECT DATABASE() AS databaseName, COUNT(*) AS total FROM students',
+    (err, result) => {
+        if (!err) {
+            console.log('API Database Check:', result[0]);
+        }
+    }
+);
     const sql = `
         SELECT
             id,
