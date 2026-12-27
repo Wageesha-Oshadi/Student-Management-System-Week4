@@ -1,6 +1,8 @@
 
 import { useState } from "react";
 
+const API_URL = "https://student-management-week4-backend-g04ib0k0n.vercel.app";
+
 const COURSES = [
     "Computer Science",
     "Software Engineering",
@@ -21,7 +23,6 @@ function StudentForm({ students, setStudents }) {
     const [editingId, setEditingId] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
 
-    // Generate the next Student ID
     const generateStudentID = () => {
         const highestNumber = students.reduce((max, student) => {
             const match = student.studentID?.match(/^EDU(\d+)$/);
@@ -32,21 +33,18 @@ function StudentForm({ students, setStudents }) {
         return `EDU${String(highestNumber + 1).padStart(3, "0")}`;
     };
 
-    // Name and Age validation
     const validateForm = () => {
         const newErrors = {};
 
         const namePattern = /^[\p{L}\p{M}\s.'-]+$/u;
         const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-        // Name validation
         if (!formData.name.trim()) {
             newErrors.name = "Student name is required";
         } else if (!namePattern.test(formData.name.trim())) {
             newErrors.name = "Name must contain letters only";
         }
 
-        // Email validation
         if (!formData.email.trim()) {
             newErrors.email = "Email is required";
         } else if (!emailPattern.test(formData.email.trim())) {
@@ -64,7 +62,6 @@ function StudentForm({ students, setStudents }) {
             }
         }
 
-        // Age validation
         if (formData.age === "") {
             newErrors.age = "Age is required";
         } else {
@@ -77,7 +74,6 @@ function StudentForm({ students, setStudents }) {
             }
         }
 
-        // Course validation
         if (!formData.course) {
             newErrors.course = "Please select a course";
         }
@@ -87,7 +83,6 @@ function StudentForm({ students, setStudents }) {
         return Object.keys(newErrors).length === 0;
     };
 
-    // Handle input changes
     const handleChange = (e) => {
         const { name, value } = e.target;
 
@@ -104,7 +99,6 @@ function StudentForm({ students, setStudents }) {
         }
     };
 
-    // Reset form
     const resetForm = () => {
         setFormData({
             name: "",
@@ -117,68 +111,65 @@ function StudentForm({ students, setStudents }) {
         setEditingId(null);
     };
 
-    
+    // Add or update student using deployed backend API
+    const handleSubmit = async (e) => {
+        e.preventDefault();
 
-// Add or update student using Backend API
-const handleSubmit = async (e) => {
-    e.preventDefault();
+        if (!validateForm()) {
+            return;
+        }
 
-    if (!validateForm()) {
-        return;
-    }
+        const studentData = {
+            name: formData.name.trim(),
+            email: formData.email.trim(),
+            age: Number(formData.age),
+            course: formData.course,
+        };
 
-    const studentData = {
-        name: formData.name.trim(),
-        email: formData.email.trim(),
-        age: Number(formData.age),
-        course: formData.course,
+        try {
+            const url =
+                editingId !== null
+                    ? `${API_URL}/api/students/${editingId}`
+                    : `${API_URL}/api/students`;
+
+            const response = await fetch(url, {
+                method: editingId !== null ? "PUT" : "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(studentData),
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Operation failed");
+            }
+
+            // Refresh student records from MySQL database
+            const studentsResponse = await fetch(
+                `${API_URL}/api/students`
+            );
+
+            if (!studentsResponse.ok) {
+                throw new Error("Failed to refresh student records");
+            }
+
+            const updatedStudents = await studentsResponse.json();
+            setStudents(updatedStudents);
+
+            alert(
+                editingId !== null
+                    ? "Student updated successfully!"
+                    : "Student registered successfully!"
+            );
+
+            resetForm();
+        } catch (error) {
+            console.error("Error:", error);
+            alert(error.message);
+        }
     };
-
-    try {
-        const url =
-            editingId !== null
-                ? `/api/students/${editingId}`
-                : "/api/students";
-
-        const response = await fetch(url, {
-            method: editingId !== null ? "PUT" : "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(studentData),
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.message || "Operation failed");
-        }
-
-        // Reload students from MySQL database
-        const studentsResponse = await fetch(
-            "/api/students"
-        );
-
-        if (!studentsResponse.ok) {
-            throw new Error("Failed to refresh student records");
-        }
-
-        const updatedStudents = await studentsResponse.json();
-        setStudents(updatedStudents);
-
-        alert(
-            editingId !== null
-                ? "Student updated successfully!"
-                : "Student registered successfully!"
-        );
-
-        resetForm();
-
-    } catch (error) {
-        console.error("Error:", error);
-        alert(error.message);
-    }
-};
 
     // Edit student
     const handleEdit = (student) => {
@@ -198,49 +189,50 @@ const handleSubmit = async (e) => {
         });
     };
 
+    // Delete student
     const handleDelete = async (id) => {
-    const confirmDelete = window.confirm(
-        "Are you sure you want to delete this student?"
-    );
+        const confirmDelete = window.confirm(
+            "Are you sure you want to delete this student?"
+        );
 
-    if (!confirmDelete) return;
+        if (!confirmDelete) return;
 
-    try {
-        const response = await fetch(
-            `/api/students/${id}`,
-            {
-                method: "DELETE",
+        try {
+            const response = await fetch(
+                `${API_URL}/api/students/${id}`,
+                {
+                    method: "DELETE",
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Delete failed");
             }
-        );
 
-        const result = await response.json();
+            const studentsResponse = await fetch(
+                `${API_URL}/api/students`
+            );
 
-        if (!response.ok) {
-            throw new Error(result.message || "Delete failed");
+            if (!studentsResponse.ok) {
+                throw new Error("Failed to refresh student records");
+            }
+
+            const updatedStudents = await studentsResponse.json();
+            setStudents(updatedStudents);
+
+            if (editingId === id) {
+                resetForm();
+            }
+
+            alert("Student deleted successfully!");
+        } catch (error) {
+            console.error("Error:", error);
+            alert(error.message);
         }
+    };
 
-        const studentsResponse = await fetch(
-            "/api/students"
-        );
-
-        if (!studentsResponse.ok) {
-            throw new Error("Failed to refresh student records");
-        }
-
-        const updatedStudents = await studentsResponse.json();
-        setStudents(updatedStudents);
-
-        if (editingId === id) {
-            resetForm();
-        }
-
-        alert("Student deleted successfully!");
-
-    } catch (error) {
-        console.error("Error:", error);
-        alert(error.message);
-    }
-};
     // Search students
     const filteredStudents = students.filter((student) => {
         const search = searchTerm.toLowerCase();
@@ -256,9 +248,7 @@ const handleSubmit = async (e) => {
     return (
         <div className="student-management">
 
-            {/* Student Registration Form */}
             <div className="form-container">
-
                 <h2>
                     {editingId !== null
                         ? "Update Student"
@@ -267,10 +257,8 @@ const handleSubmit = async (e) => {
 
                 <form onSubmit={handleSubmit} noValidate>
 
-                    {/* Student ID */}
                     <div className="form-group">
                         <label>Student ID</label>
-
                         <input
                             type="text"
                             value={
@@ -285,10 +273,8 @@ const handleSubmit = async (e) => {
                         />
                     </div>
 
-                    {/* Student Name */}
                     <div className="form-group">
                         <label>Student Name</label>
-
                         <input
                             type="text"
                             name="name"
@@ -297,18 +283,13 @@ const handleSubmit = async (e) => {
                             placeholder="Enter student name"
                             autoComplete="name"
                         />
-
                         {errors.name && (
-                            <small className="error">
-                                {errors.name}
-                            </small>
+                            <small className="error">{errors.name}</small>
                         )}
                     </div>
 
-                    {/* Email */}
                     <div className="form-group">
                         <label>Email Address</label>
-
                         <input
                             type="email"
                             name="email"
@@ -317,18 +298,13 @@ const handleSubmit = async (e) => {
                             placeholder="Enter email address"
                             autoComplete="email"
                         />
-
                         {errors.email && (
-                            <small className="error">
-                                {errors.email}
-                            </small>
+                            <small className="error">{errors.email}</small>
                         )}
                     </div>
 
-                    {/* Age */}
                     <div className="form-group">
                         <label>Age</label>
-
                         <input
                             type="number"
                             name="age"
@@ -339,44 +315,31 @@ const handleSubmit = async (e) => {
                             max="120"
                             step="1"
                         />
-
                         {errors.age && (
-                            <small className="error">
-                                {errors.age}
-                            </small>
+                            <small className="error">{errors.age}</small>
                         )}
                     </div>
 
-                    {/* Course */}
                     <div className="form-group">
                         <label>Course</label>
-
                         <select
                             name="course"
                             value={formData.course}
                             onChange={handleChange}
                         >
-                            <option value="">
-                                Select Course
-                            </option>
-
+                            <option value="">Select Course</option>
                             {COURSES.map((course) => (
                                 <option key={course} value={course}>
                                     {course}
                                 </option>
                             ))}
                         </select>
-
                         {errors.course && (
-                            <small className="error">
-                                {errors.course}
-                            </small>
+                            <small className="error">{errors.course}</small>
                         )}
                     </div>
 
-                    {/* Buttons */}
                     <div className="form-buttons">
-
                         <button type="submit">
                             {editingId !== null
                                 ? "Update Student"
@@ -390,25 +353,18 @@ const handleSubmit = async (e) => {
                         >
                             Reset
                         </button>
-
                     </div>
-
                 </form>
             </div>
 
-            {/* Student List */}
             <div className="student-list-container">
-
                 <h2>Registered Students</h2>
 
-                {/* Search */}
                 <div className="search-container">
                     <input
                         type="search"
                         value={searchTerm}
-                        onChange={(e) =>
-                            setSearchTerm(e.target.value)
-                        }
+                        onChange={(e) => setSearchTerm(e.target.value)}
                         placeholder="Search by ID, name, email or course..."
                     />
                 </div>
@@ -417,11 +373,8 @@ const handleSubmit = async (e) => {
                     Total Students: {students.length}
                 </p>
 
-                {/* Table */}
                 <div className="table-container">
-
                     <table className="student-table">
-
                         <thead>
                             <tr>
                                 <th>Student ID</th>
@@ -434,14 +387,10 @@ const handleSubmit = async (e) => {
                         </thead>
 
                         <tbody>
-
                             {filteredStudents.length > 0 ? (
                                 filteredStudents.map((student) => (
                                     <tr key={student.id}>
-
-                                        <td>
-                                            {student.studentID || "—"}
-                                        </td>
+                                        <td>{student.studentID || "—"}</td>
 
                                         <td>
                                             <div className="student-info">
@@ -450,15 +399,12 @@ const handleSubmit = async (e) => {
                                                         ?.charAt(0)
                                                         .toUpperCase()}
                                                 </div>
-
                                                 <span>{student.name}</span>
                                             </div>
                                         </td>
 
                                         <td>{student.email}</td>
-
                                         <td>{student.age}</td>
-
                                         <td>{student.course}</td>
 
                                         <td>
@@ -482,7 +428,6 @@ const handleSubmit = async (e) => {
                                                 Delete
                                             </button>
                                         </td>
-
                                     </tr>
                                 ))
                             ) : (
@@ -496,14 +441,10 @@ const handleSubmit = async (e) => {
                                     </td>
                                 </tr>
                             )}
-
                         </tbody>
-
                     </table>
-
                 </div>
             </div>
-
         </div>
     );
 }

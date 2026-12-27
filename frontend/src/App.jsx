@@ -3,12 +3,15 @@ import { useState, useEffect } from "react";
 import StudentForm from "./components/StudentForm";
 import "./App.css";
 
+// Live Backend URL
+const API_URL = "https://student-management-week4-backend-g04ib0k0n.vercel.app";
+
 function App() {
   // Load student records from MySQL Backend API
   const [students, setStudents] = useState([]);
 
   useEffect(() => {
-    fetch("/api/students")
+    fetch(`${API_URL}/api/students`)
       .then((response) => {
         if (!response.ok) {
           throw new Error("Failed to load students");
@@ -102,43 +105,43 @@ function App() {
   }
 
   // Clear all student data from MySQL Database
-async function handleClearData() {
+  async function handleClearData() {
     if (students.length === 0) {
-        alert("There are no student records to delete.");
-        return;
+      alert("There are no student records to delete.");
+      return;
     }
 
     const confirmDelete = window.confirm(
-        "Are you sure you want to delete all student records? This action cannot be undone."
+      "Are you sure you want to delete all student records? This action cannot be undone."
     );
 
     if (!confirmDelete) return;
 
     try {
-        const response = await fetch(
-            "/api/students",
-            {
-                method: "DELETE",
-            }
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(
-                result.message || "Failed to delete student records"
-            );
+      const response = await fetch(
+        `${API_URL}/api/students`,
+        {
+          method: "DELETE",
         }
+      );
 
-        setStudents([]);
+      const result = await response.json();
 
-        alert("All student records have been deleted successfully!");
+      if (!response.ok) {
+        throw new Error(
+          result.message || "Failed to delete student records"
+        );
+      }
+
+      setStudents([]);
+
+      alert("All student records have been deleted successfully!");
 
     } catch (error) {
-        console.error("Error:", error);
-        alert(error.message);
+      console.error("Error:", error);
+      alert(error.message);
     }
-}
+  }
 
   // Greeting
   const today = new Date();
